@@ -25,7 +25,7 @@ Abra no navegador o endereço informado pelo Vite, normalmente `http://localhost
 
 ```sh
 npm run lint               # verifica o código com ESLint
-node --test src/phone.test.js  # executa os testes da máscara de telefone
+node --test src/phone.test.js src/appointmentDate.test.js  # executa os testes
 npm run build              # gera a versão de produção em dist/
 npm run preview            # serve localmente a versão gerada pelo build
 ```
@@ -69,7 +69,7 @@ Use **Localizar serviços** para buscar pelo nome e os ícones de lápis e lixei
 
 Os agendamentos aparecem na lista ao lado do formulário, em ordem de data e hora. Use o lápis para editar cliente, serviço ou horário; salve ou cancele a edição. Use a lixeira para excluir um agendamento e confirme a operação.
 
-As datas e horas usam o horário local do dispositivo. O protótipo não impede agendamentos em horários coincidentes nem em datas passadas.
+As datas e horas usam o horário local do dispositivo. Novos agendamentos e alterações devem usar uma data e hora a partir do momento atual; para editar um agendamento passado, escolha um novo horário. O protótipo não impede agendamentos em horários coincidentes.
 
 ### Navegação em smartphones
 

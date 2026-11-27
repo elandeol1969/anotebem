@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createAccount, loadData, saveData, verifyPassword } from './storage'
 import { formatPhone, PHONE_PATTERN } from './phone'
+import { isAppointmentInFuture, minimumAppointmentDateTime } from './appointmentDate'
 import './App.css'
 
 const emptyClient = { nome: '', telefone: '', email: '' }
@@ -106,10 +107,21 @@ function App() {
   const [phoneTouched, setPhoneTouched] = useState(false)
   const [service, setService] = useState(emptyService)
   const [appointment, setAppointment] = useState(emptyAppointment)
+  const [minimumAppointment, setMinimumAppointment] = useState(minimumAppointmentDateTime)
   const [editing, setEditing] = useState(null)
   const [showDirectory, setShowDirectory] = useState(false)
   const [search, setSearch] = useState('')
   const [message, setMessage] = useState(null)
+
+  useEffect(() => {
+    const refreshMinimum = () => setMinimumAppointment(minimumAppointmentDateTime())
+    const timer = window.setInterval(refreshMinimum, 1000)
+    window.addEventListener('focus', refreshMinimum)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshMinimum)
+    }
+  }, [])
 
   if (!data) return <main className="auth-page"><div className="auth-card"><h1>Não foi possível ler os dados locais.</h1><p>Verifique o armazenamento do navegador e recarregue a página. Seus dados não foram alterados.</p></div></main>
   const user = data.users.find((item) => item.id === userId)
@@ -214,6 +226,9 @@ function App() {
     if (!clients.some((item) => item.id === appointment.cliente_id) || !services.some((item) => item.id === appointment.servico_id) || !appointment.data_hora || Number.isNaN(new Date(appointment.data_hora).getTime())) {
       return setMessage({ text: 'Selecione um cliente, um serviço e uma data e hora válidas.', error: true })
     }
+    if (!isAppointmentInFuture(appointment.data_hora)) {
+      return setMessage({ text: 'Selecione uma data e hora a partir do momento atual.', error: true })
+    }
     const record = { ...appointment, id: editing || crypto.randomUUID(), status: 'agendado' }
     const next = editing ? user.agendamentos.map((item) => item.id === editing ? record : item) : [...user.agendamentos, record]
     if (updateUser({ ...user, agendamentos: next }, editing ? 'Agendamento atualizado.' : 'Agendamento criado.')) {
@@ -272,7 +287,7 @@ function App() {
               {(!clients.length || !services.length) && <div className="hint">Para agendar, cadastre primeiro {!clients.length && !services.length ? 'um cliente e um serviço' : !clients.length ? 'um cliente' : 'um serviço'}.</div>}
               <label>Cliente<select value={appointment.cliente_id} onChange={(e) => setAppointment({ ...appointment, cliente_id: e.target.value })} required><option value="">Selecione o cliente</option>{[...clients].sort((a, b) => nameCollator.compare(a.nome, b.nome)).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
               <label>Serviço<select value={appointment.servico_id} onChange={(e) => setAppointment({ ...appointment, servico_id: e.target.value })} required><option value="">Selecione o serviço</option>{[...services].sort((a, b) => nameCollator.compare(a.nome, b.nome)).map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
-              <label>Data e hora <span className="label-detail">(horário do dispositivo)</span><input type="datetime-local" value={appointment.data_hora} onChange={(e) => setAppointment({ ...appointment, data_hora: e.target.value })} required /></label>
+              <label>Data e hora <span className="label-detail">(horário do dispositivo)</span><input type="datetime-local" min={minimumAppointment} onFocus={() => setMinimumAppointment(minimumAppointmentDateTime())} value={appointment.data_hora} onChange={(e) => setAppointment({ ...appointment, data_hora: e.target.value })} required /></label>
               <button className="primary" disabled={!clients.length || !services.length}>{editing ? 'Salvar alterações' : 'Agendar'}</button>
               {editing && <button type="button" className="secondary" onClick={() => { setEditing(null); setAppointment(emptyAppointment) }}>Cancelar edição</button>}
             </form>}
