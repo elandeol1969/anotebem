@@ -78,7 +78,7 @@ function Auth({ onLogin }) {
   return <main className="auth-page">
     <div className="auth-card">
       <Brand />
-      <h1>{register ? 'Criar sua conta' : 'Entrar na sua conta'}</h1>
+      <h1>{register ? 'Criar sua conta' : 'Entrar em sua conta'}</h1>
       <p className="auth-subtitle">{register ? 'Comece a organizar seus atendimentos.' : 'Gestão simples e rápida para seus atendimentos.'}</p>
       <form onSubmit={submit} className="form">
         {register && <label>Nome do negócio<input name="nome" value={fields.nome} onChange={change} maxLength="80" placeholder="Nome do negócio" required /></label>}
