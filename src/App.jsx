@@ -475,7 +475,7 @@ function Workspace({ user, setUser, onLogout }) {
       <button ref={menuButton} className="menu-toggle" type="button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? 'close' : 'list'} size={22} /></button>
     </div></header>
     <main className="workspace">
-      <div className="workspace-heading"><div><p className="eyebrow">SUA AGENDA, MAIS SIMPLES</p><h1>Olá, {user.negocio.nome} <span>✦</span></h1><p>Organize seus atendimentos em um só lugar.</p></div><div className="local-badge"><span /> Dados no Supabase</div></div>
+      <div className="workspace-heading"><div><p className="eyebrow">SUA AGENDA, MAIS SIMPLES</p><h1>Olá, {user.negocio.nome} <span>✦</span></h1><p>Organize seus atendimentos em um só lugar.</p></div></div>
       {message && <div className={message.error ? 'notice error-notice' : 'notice'} role="status">{message.text}<button onClick={() => setMessage(null)} aria-label="Fechar mensagem">×</button></div>}
       <div className="columns">
         <section className="panel form-panel">

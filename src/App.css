@@ -40,8 +40,6 @@ nav button.active { background: linear-gradient(100deg, #ffc41b, #ffa800); color
 .workspace-heading h1 span { color: #ffb300; }
 .workspace-heading p { margin: 0; color: #7a8798; font-size: 14px; }
 .workspace-heading .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: #a98225; }
-.local-badge { color: #778393; font-size: 12px; white-space: nowrap; }
-.local-badge span { display: inline-block; height: 7px; width: 7px; background: #7eac83; border-radius: 50%; margin-right: 5px; }
 .columns { display: grid; grid-template-columns: minmax(330px, .85fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
 .panel { background: #fff; border: 1px solid #e0e4eb; border-radius: 13px; box-shadow: 0 7px 25px #20242b09; overflow: hidden; }
 .panel-title { display: flex; align-items: center; gap: 11px; padding: 16px 19px; border-bottom: 1px solid #e9ebef; }
