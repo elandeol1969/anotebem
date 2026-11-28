@@ -21,7 +21,6 @@ input::placeholder { color: #8995a5; }
 .auth-card .primary, .auth-card .secondary { min-height: 52px; }
 .forgot-password { align-self: flex-end; border: 0; padding: 0; background: none; color: #885000; text-decoration: underline; font-weight: 600; }
 .recovery-continue { width: 100%; }
-.local-note { margin: 22px 0 0; font-size: 12px; line-height: 1.5; color: #8490a0; text-align: center; }
 .error { color: #a12626; font-size: 13px; margin: 0; }
 .name-field { display: flex; flex-direction: column; gap: 6px; }
 .name-limit:empty { display: none; }

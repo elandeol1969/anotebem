@@ -36,6 +36,10 @@ function PanelTitle({ icon, title, children }) {
   return <div className="panel-title"><span className="title-icon"><Icon name={icon} size={19} /></span><h2>{title}</h2>{children}</div>
 }
 
+function Footer() {
+  return <footer><span className="footer-brand">Anote<span>Bem</span></span> <b>·</b> &copy;2026 - Mais tempo para o que importa.</footer>
+}
+
 function Auth() {
   const [register, setRegister] = useState(false)
   const [forgotPassword, setForgotPassword] = useState(false)
@@ -110,7 +114,7 @@ function Auth() {
           ? <button className="secondary" type="button" disabled={busy} onClick={() => changeRecoveryMode(false)}>Voltar para entrar</button>
           : <button className="secondary" type="button" disabled={busy} onClick={toggle}>{register ? 'Já tenho uma conta' : 'Criar conta'}</button>}
       </form>
-      <p className="local-note">Seus dados são armazenados no Supabase.</p>
+      <Footer />
     </div>
   </main>
 }
@@ -520,7 +524,7 @@ function Workspace({ user, setUser, onLogout }) {
           </div>
         </section>
       </div>
-      <footer><span className="footer-brand">Anote<span>Bem</span></span> <b>·</b> &copy;2026 - Mais tempo para o que importa.</footer>
+      <Footer />
     </main>
   </div>
 }
