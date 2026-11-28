@@ -2,13 +2,13 @@
 
 O AnoteBem é um protótipo de agenda de compromissos para pequenos negócios. Ele permite criar uma conta com o nome do negócio, cadastrar clientes e serviços e organizar agendamentos em uma interface responsiva para computadores e smartphones.
 
-> **Esta versão é apenas um protótipo local.** Os dados são armazenados no navegador, sem servidor ou banco de dados externo. Não utilize dados sensíveis nem senhas importantes.
+Os dados são armazenados no Supabase e as contas utilizam Supabase Auth. Antes de usar com dados reais, configure e teste as políticas de segurança descritas abaixo.
 
 ## Requisitos
 
 - Node.js `^20.19.0` ou `>=22.12.0` e npm.
-- Navegador moderno com JavaScript, `localStorage` e Web Crypto habilitados.
-- Contexto seguro para a API de criptografia: `localhost` ou HTTPS.
+- Navegador moderno com JavaScript habilitado e acesso ao Supabase.
+- Projeto Supabase com as tabelas e relações descritas abaixo.
 
 ## Instalação e execução
 
@@ -19,13 +19,22 @@ npm install
 npm run dev
 ```
 
+Configure `.env.local` na raiz antes de iniciar o Vite:
+
+```env
+VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+VITE_SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA
+```
+
+Informe preferencialmente a URL base do projeto. Se a URL terminar em `/rest/v1`, a aplicação remove esse sufixo ao inicializar o cliente. Use somente a chave pública (anon ou publishable), nunca `service_role` ou uma chave secreta. Reinicie o servidor após alterar as variáveis. A chave pública é incluída no código entregue ao navegador e não substitui as políticas de segurança do banco.
+
 Abra no navegador o endereço informado pelo Vite, normalmente `http://localhost:5173`. Para encerrar o servidor, pressione `Ctrl+C` no terminal.
 
 ### Comandos de desenvolvimento
 
 ```sh
 npm run lint               # verifica o código com ESLint
-node --test src/phone.test.js src/appointmentDate.test.js  # executa os testes
+node --test src/phone.test.js src/appointmentDate.test.js src/database.test.js  # executa os testes
 npm run build              # gera a versão de produção em dist/
 npm run preview            # serve localmente a versão gerada pelo build
 ```
@@ -38,9 +47,9 @@ Execute `npm run build` antes de `npm run preview`. A prévia é destinada à co
 
 1. Na tela inicial, selecione **Criar conta**.
 2. Informe o nome do negócio, um e-mail válido e uma senha de pelo menos seis caracteres. Confirme a senha e selecione **Criar conta**.
-3. Após o cadastro, a agenda do negócio será exibida. Em acessos posteriores, entre com o mesmo e-mail e senha no mesmo navegador e origem.
+3. Se a confirmação de e-mail estiver habilitada no Supabase, confirme a conta pelo link recebido e entre com seu e-mail e senha. Caso contrário, a agenda será exibida após o cadastro.
 
-Cada conta possui um negócio e seus próprios cadastros. O mesmo e-mail não pode ser cadastrado duas vezes na mesma origem. Ao sair ou recarregar a página, será necessário entrar novamente; os dados cadastrados permanecem no armazenamento local.
+O negócio é criado no primeiro acesso autenticado usando o nome informado no cadastro. A aplicação atualmente suporta um negócio por conta; caso haja mais de um, exibe um erro em vez de selecionar um arbitrariamente. A sessão pode permanecer ativa após recarregar a página, conforme o comportamento do Supabase Auth.
 
 ### 2. Cadastrar clientes
 
@@ -69,7 +78,7 @@ Use **Localizar serviços** para buscar pelo nome e os ícones de lápis e lixei
 
 Os agendamentos aparecem na lista ao lado do formulário, em ordem de data e hora. Use o lápis para editar cliente, serviço ou horário; salve ou cancele a edição. Use a lixeira para excluir um agendamento e confirme a operação.
 
-As datas e horas usam o horário local do dispositivo. Novos agendamentos e alterações devem usar uma data e hora a partir do momento atual; para editar um agendamento passado, escolha um novo horário. O protótipo não impede agendamentos em horários coincidentes.
+As datas e horas são informadas no horário local do dispositivo e armazenadas como instantes em `timestamptz`. Novos agendamentos e alterações devem usar uma data e hora a partir do momento atual; para editar um agendamento passado, escolha um novo horário. O protótipo não impede agendamentos em horários coincidentes.
 
 ### Navegação em smartphones
 
@@ -83,10 +92,21 @@ Use o botão de menu no cabeçalho para abrir as opções **Novo Agendamento**, 
 
 A aplicação solicita confirmação antes de excluir. Essas operações não têm recurso de desfazer.
 
-## Armazenamento, privacidade e limitações
+As exclusões de agendamentos relacionados e do cliente ou serviço são requisições separadas, não uma transação. Se a segunda falhar, os agendamentos já excluídos não são restaurados; a aplicação informa essa situação.
 
-- Contas, negócios, clientes, serviços e agendamentos ficam no `localStorage` do navegador, separados por origem (endereço e porta) e por dispositivo. Não há sincronização entre navegadores ou dispositivos.
-- Limpar os dados do site, usar armazenamento temporário ou perder o perfil do navegador pode apagar os registros. Não há backup ou exportação pela aplicação.
-- Não há recuperação de senha. Embora uma derivação da senha seja armazenada em vez da senha original, a autenticação local **não oferece proteção adequada para produção**: pessoas com acesso ao navegador podem ler ou alterar os dados.
-- A aplicação não valida a existência do e-mail, não envia notificações e não oferece acesso compartilhado ou sincronização entre abas. Evite editar os mesmos dados em várias abas simultaneamente.
-- Um banco de dados externo, autenticação real e migração de dados locais não estão implementados. Essas integrações exigirão configuração de acesso seguro e regras de isolamento dos dados por negócio.
+## Banco de dados e segurança
+
+As tabelas no schema `public` devem conter:
+
+- `negocios`: `id`, `dono_id` (referência a `auth.users.id`), `nome`, `criado_em`.
+- `clientes`: `id`, `negocio_id`, `nome`, `telefone`, `email`, `criado_em`.
+- `servicos`: `id`, `negocio_id`, `nome`, `duracao_minutos`, `preco`, `criado_em`.
+- `agendamentos`: `id`, `negocio_id`, `cliente_id`, `servico_id`, `data_hora`, `status`, `criado_em`.
+
+Os IDs devem ter valores padrão gerados no banco, e as chaves estrangeiras devem corresponder às relações do esquema. O valor `agendado` deve ser aceito para o status. Os campos opcionais de cliente são gravados como `null` quando vazios.
+
+**Obrigatório antes de disponibilizar a aplicação:** habilite Row Level Security nas quatro tabelas e configure privilégios e políticas para usuários autenticados. As políticas de `negocios` devem permitir somente registros com `dono_id = auth.uid()`. Para clientes, serviços e agendamentos, devem verificar que `negocio_id` pertence ao usuário em leitura, inserção, alteração e exclusão; para agendamentos, verifique também que o cliente e o serviço pertencem ao mesmo negócio. Revise políticas já existentes: políticas permissivas adicionais podem liberar acesso indevido. Teste com duas contas e acesso anônimo. A filtragem feita pela interface não é uma barreira de segurança.
+
+Para evitar negócios duplicados em cadastros simultâneos, configure uma restrição única em `negocios.dono_id` após verificar os dados existentes. Contas já existentes no Auth sem negócio e sem o nome de negócio nos metadados não são provisionadas automaticamente.
+
+Dados e contas da versão anterior permanecem no armazenamento local do navegador, mas não são migrados automaticamente e não são usados para autenticação no Supabase. Não há recuperação de senha, exportação nem atualização automática de alterações feitas em outras abas.
