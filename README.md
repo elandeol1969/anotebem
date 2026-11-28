@@ -34,7 +34,7 @@ Abra no navegador o endereço informado pelo Vite, normalmente `http://localhost
 
 ```sh
 npm run lint               # verifica o código com ESLint
-node --test src/phone.test.js src/appointmentDate.test.js src/database.test.js  # executa os testes
+node --test src/phone.test.js src/appointmentDate.test.js src/database.test.js src/passwordRecovery.test.js  # executa os testes
 npm run build              # gera a versão de produção em dist/
 npm run preview            # serve localmente a versão gerada pelo build
 ```
@@ -50,6 +50,14 @@ Execute `npm run build` antes de `npm run preview`. A prévia é destinada à co
 3. Se a confirmação de e-mail estiver habilitada no Supabase, confirme a conta pelo link recebido e entre com seu e-mail e senha. Caso contrário, a agenda será exibida após o cadastro.
 
 O negócio é criado no primeiro acesso autenticado usando o nome informado no cadastro. A aplicação atualmente suporta um negócio por conta; caso haja mais de um, exibe um erro em vez de selecionar um arbitrariamente. A sessão pode permanecer ativa após recarregar a página, conforme o comportamento do Supabase Auth.
+
+### Recuperar a senha
+
+1. Na tela de entrada, selecione **Esqueceu sua senha?** e informe o e-mail da conta.
+2. Abra o link recebido por e-mail e escolha uma nova senha com pelo menos seis caracteres. Confirme e salve a senha.
+3. Após a confirmação, selecione **Acessar agenda**. Se o link tiver expirado ou já tiver sido usado, solicite outro.
+
+No Supabase, em **Authentication → URL Configuration**, configure a Site URL de produção e permita a URL exata de retorno `https://SEU-DOMINIO/?recuperar-senha=1`; para testes locais, permita também `http://localhost:5173/?recuperar-senha=1` (ajuste domínio, caminho e porta conforme a instalação). O template de recuperação deve usar o link de confirmação do Supabase e respeitar o redirecionamento configurado. Configure o envio de e-mails do projeto para uso em produção e verifique a caixa de spam.
 
 ### 2. Cadastrar clientes
 
@@ -109,4 +117,4 @@ Os IDs devem ter valores padrão gerados no banco, e as chaves estrangeiras deve
 
 Para evitar negócios duplicados em cadastros simultâneos, configure uma restrição única em `negocios.dono_id` após verificar os dados existentes. Contas já existentes no Auth sem negócio e sem o nome de negócio nos metadados não são provisionadas automaticamente.
 
-Dados e contas da versão anterior permanecem no armazenamento local do navegador, mas não são migrados automaticamente e não são usados para autenticação no Supabase. Não há recuperação de senha, exportação nem atualização automática de alterações feitas em outras abas.
+Dados e contas da versão anterior permanecem no armazenamento local do navegador, mas não são migrados automaticamente e não são usados para autenticação no Supabase. Não há exportação nem atualização automática de alterações feitas em outras abas.

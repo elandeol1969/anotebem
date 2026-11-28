@@ -19,6 +19,8 @@ input::placeholder { color: #8995a5; }
 .secondary { background: #fff; border: 1px solid #d2d9e3; color: #1d2735; }
 .secondary:hover, .icon-button:hover { background: #f7f8fa; }
 .auth-card .primary, .auth-card .secondary { min-height: 52px; }
+.forgot-password { align-self: flex-end; border: 0; padding: 0; background: none; color: #885000; text-decoration: underline; font-weight: 600; }
+.recovery-continue { width: 100%; }
 .local-note { margin: 22px 0 0; font-size: 12px; line-height: 1.5; color: #8490a0; text-align: center; }
 .error { color: #a12626; font-size: 13px; margin: 0; }
 .name-field { display: flex; flex-direction: column; gap: 6px; }

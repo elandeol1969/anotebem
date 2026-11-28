@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { createDatabase } from './database'
 import { formatPhone, PHONE_PATTERN } from './phone'
 import { isAppointmentInFuture, minimumAppointmentDateTime, toLocalDateTime } from './appointmentDate'
+import { requestPasswordRecovery, updatePassword } from './passwordRecovery'
 import './App.css'
 
 const emptyClient = { nome: '', telefone: '', email: '' }
@@ -37,6 +38,7 @@ function PanelTitle({ icon, title, children }) {
 
 function Auth() {
   const [register, setRegister] = useState(false)
+  const [forgotPassword, setForgotPassword] = useState(false)
   const [fields, setFields] = useState({ nome: '', email: '', senha: '', confirmacao: '' })
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -53,7 +55,10 @@ function Auth() {
     setBusy(true)
     try {
       const email = fields.email.trim().toLowerCase()
-      if (register) {
+      if (forgotPassword) {
+        await requestPasswordRecovery(supabase.auth, email, window.location.href)
+        setNotice('Se existir uma conta para este e-mail, você receberá um link para redefinir sua senha.')
+      } else if (register) {
         if (!fields.nome.trim()) throw new Error('Informe o nome do negócio.')
         if (fields.senha.length < 6) throw new Error('A senha deve ter pelo menos 6 caracteres.')
         if (fields.senha !== fields.confirmacao) throw new Error('As senhas não coincidem.')
@@ -80,24 +85,71 @@ function Auth() {
     setFields({ nome: '', email: '', senha: '', confirmacao: '' })
   }
 
+  function changeRecoveryMode(next) {
+    setForgotPassword(next)
+    setError('')
+    setNotice('')
+    setFields((previous) => ({ ...previous, senha: '', confirmacao: '' }))
+  }
+
   return <main className="auth-page">
     <div className="auth-card">
       <Brand />
-      <h1>{register ? 'Criar sua conta' : 'Entrar em sua conta'}</h1>
-      <p className="auth-subtitle">{register ? 'Comece a organizar seus atendimentos.' : 'Gestão simples e rápida para seus atendimentos.'}</p>
+      <h1>{forgotPassword ? 'Recuperar senha' : register ? 'Criar sua conta' : 'Entrar em sua conta'}</h1>
+      <p className="auth-subtitle">{forgotPassword ? 'Informe seu e-mail para receber um link de recuperação.' : register ? 'Comece a organizar seus atendimentos.' : 'Gestão simples e rápida para seus atendimentos.'}</p>
       <form onSubmit={submit} className="form">
-        {register && <label>Nome do negócio<input name="nome" value={fields.nome} onChange={change} maxLength="80" placeholder="Nome do negócio" required /></label>}
+        {register && !forgotPassword && <label>Nome do negócio<input name="nome" value={fields.nome} onChange={change} maxLength="80" placeholder="Nome do negócio" required /></label>}
         <label>E-mail<input name="email" type="email" value={fields.email} onChange={change} placeholder="seu@email.com" autoComplete="email" required /></label>
-        <label>Senha<input name="senha" type="password" value={fields.senha} onChange={change} placeholder="Senha" autoComplete={register ? 'new-password' : 'current-password'} required /></label>
-        {register && <label>Confirmar senha<input name="confirmacao" type="password" value={fields.confirmacao} onChange={change} placeholder="Confirme sua senha" autoComplete="new-password" required /></label>}
+        {!forgotPassword && <label>Senha<input name="senha" type="password" value={fields.senha} onChange={change} placeholder="Senha" autoComplete={register ? 'new-password' : 'current-password'} required /></label>}
+        {register && !forgotPassword && <label>Confirmar senha<input name="confirmacao" type="password" value={fields.confirmacao} onChange={change} placeholder="Confirme sua senha" autoComplete="new-password" required /></label>}
+        {!register && !forgotPassword && <button className="forgot-password" type="button" disabled={busy} onClick={() => changeRecoveryMode(true)}>Esqueceu sua senha?</button>}
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        <button className="primary" disabled={busy}>{busy ? 'Aguarde...' : register ? 'Criar conta' : 'Entrar'}</button>
-        <button className="secondary" type="button" onClick={toggle}>{register ? 'Já tenho uma conta' : 'Criar conta'}</button>
+        <button className="primary" disabled={busy}>{busy ? 'Aguarde...' : forgotPassword ? 'Enviar link de recuperação' : register ? 'Criar conta' : 'Entrar'}</button>
+        {forgotPassword
+          ? <button className="secondary" type="button" disabled={busy} onClick={() => changeRecoveryMode(false)}>Voltar para entrar</button>
+          : <button className="secondary" type="button" disabled={busy} onClick={toggle}>{register ? 'Já tenho uma conta' : 'Criar conta'}</button>}
       </form>
       <p className="local-note">Seus dados são armazenados no Supabase.</p>
     </div>
   </main>
+}
+
+function PasswordRecovery({ onFinish }) {
+  const [password, setPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [complete, setComplete] = useState(false)
+
+  async function submit(event) {
+    event.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await updatePassword(supabase.auth, password, confirmation)
+      setPassword('')
+      setConfirmation('')
+      setComplete(true)
+    } catch (err) {
+      setError(err.message || 'Não foi possível atualizar a senha.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <main className="auth-page"><div className="auth-card">
+    <Brand />
+    <h1>{complete ? 'Senha atualizada' : 'Definir nova senha'}</h1>
+    {complete
+      ? <><p className="auth-subtitle" role="status">Sua senha foi alterada com sucesso.</p><button className="primary recovery-continue" onClick={onFinish}>Acessar agenda</button></>
+      : <><p className="auth-subtitle">Escolha uma senha com pelo menos 6 caracteres.</p><form className="form" onSubmit={submit}>
+        <label>Nova senha<input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+        <label>Confirmar nova senha<input type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary" disabled={busy}>{busy ? 'Aguarde...' : 'Salvar nova senha'}</button>
+      </form></>}
+  </div></main>
 }
 
 function App() {
@@ -106,13 +158,30 @@ function App() {
   const [loadError, setLoadError] = useState('')
   const [loading, setLoading] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [recovery, setRecovery] = useState(() => new URL(window.location.href).searchParams.get('recuperar-senha') === '1' ? 'waiting' : null)
+  const [recoveryError, setRecoveryError] = useState('')
 
   useEffect(() => {
     if (!supabase) return
     let active = true
     let authEventReceived = false
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) { authEventReceived = true; setSession(nextSession) }
+    let recoveryEventReceived = false
+    let recoveryTimer
+    const recoveryRequested = new URL(window.location.href).searchParams.get('recuperar-senha') === '1'
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (active) {
+        authEventReceived = true
+        setSession(nextSession)
+        if (event === 'PASSWORD_RECOVERY' && nextSession) {
+          recoveryEventReceived = true
+          const url = new URL(window.location.href)
+          url.searchParams.set('recuperar-senha', '1')
+          window.history.replaceState({ ...window.history.state, recoveryUserId: nextSession.user.id }, '', url)
+          setRecovery('ready')
+        } else if (event === 'SIGNED_OUT' && recoveryRequested) {
+          setRecovery('invalid')
+        }
+      }
     })
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active || authEventReceived) return
@@ -128,11 +197,42 @@ function App() {
         setSession(null)
       }
     })
-    return () => { active = false; subscription.unsubscribe() }
+    if (recoveryRequested) {
+      supabase.auth.initialize().then(async ({ error }) => {
+        if (!active || recoveryEventReceived) return
+        if (error) {
+          if (error.name === 'AuthImplicitGrantRedirectError') {
+            setRecovery('invalid')
+          } else {
+            setRecoveryError(error.message)
+            setRecovery('error')
+          }
+          return
+        }
+        const { data, error: sessionError } = await supabase.auth.getSession()
+        if (!active || recoveryEventReceived) return
+        if (sessionError) {
+          setRecoveryError(sessionError.message)
+          setRecovery('error')
+        } else if (data.session && window.history.state?.recoveryUserId === data.session.user.id) {
+          setRecovery('ready')
+        } else {
+          recoveryTimer = window.setTimeout(() => {
+            if (active && !recoveryEventReceived) setRecovery('invalid')
+          }, 0)
+        }
+      }).catch((error) => {
+        if (active && !recoveryEventReceived) {
+          setRecoveryError(error.message || 'Erro desconhecido ao verificar o link.')
+          setRecovery('error')
+        }
+      })
+    }
+    return () => { active = false; window.clearTimeout(recoveryTimer); subscription.unsubscribe() }
   }, [])
 
   useEffect(() => {
-    if (!session) return
+    if (!session || recovery) return
     let active = true
     database.loadUser(session.user).then((nextUser) => {
       if (active) { setUser(nextUser); setLoadError(''); setLoading(false) }
@@ -140,7 +240,17 @@ function App() {
       if (active) { setLoadError(error.message); setLoading(false) }
     })
     return () => { active = false }
-  }, [session, retry])
+  }, [session, retry, recovery])
+
+  function finishRecovery() {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('recuperar-senha')
+    url.hash = ''
+    const state = { ...window.history.state }
+    delete state.recoveryUserId
+    window.history.replaceState(state, '', url)
+    setRecovery(null)
+  }
 
   async function logout() {
     const { error } = await supabase.auth.signOut()
@@ -153,6 +263,10 @@ function App() {
   }
 
   if (!supabase) return <main className="auth-page"><div className="auth-card"><h1>Supabase não configurado.</h1><p>Defina VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY e reinicie a aplicação.</p></div></main>
+  if (recovery === 'waiting') return <main className="auth-page"><p>Verificando link de recuperação...</p></main>
+  if (recovery === 'error') return <main className="auth-page"><div className="auth-card"><h1>Não foi possível verificar o link</h1><p className="auth-subtitle" role="alert">{recoveryError}</p><div className="form"><button className="primary" onClick={() => window.location.reload()}>Tentar novamente</button><button className="secondary" onClick={finishRecovery}>Voltar ao aplicativo</button></div></div></main>
+  if (recovery === 'invalid' || (recovery === 'ready' && !session)) return <main className="auth-page"><div className="auth-card"><h1>Link inválido ou expirado</h1><p className="auth-subtitle" role="alert">Solicite um novo link de recuperação na tela de entrada.</p><button className="primary recovery-continue" onClick={finishRecovery}>Voltar ao aplicativo</button></div></main>
+  if (recovery === 'ready') return <PasswordRecovery onFinish={finishRecovery} />
   if (session === undefined) return <main className="auth-page"><p>Carregando conta...</p></main>
   if (!session) return <>{loadError && <p className="error" role="alert">Não foi possível restaurar a sessão: {loadError}</p>}<Auth /></>
   if (!user || user.id !== session.user.id || loadError) return <main className="auth-page"><div className="auth-card">
